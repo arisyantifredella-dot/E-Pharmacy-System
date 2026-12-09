@@ -36,6 +36,7 @@ $pesanan_terbaru = mysqli_query($conn, "SELECT orders.*, users.nama_lengkap
             <a href="obat.php" class="btn btn-outline-light btn-sm">Obat</a>
             <a href="kategori.php" class="btn btn-outline-light btn-sm">Kategori</a>
             <a href="supplier.php" class="btn btn-outline-light btn-sm">Supplier</a>
+            <a href="pengguna.php" class="btn btn-outline-light btn-sm">Pengguna</a>
             <a href="laporan.php" class="btn btn-outline-light btn-sm">Laporan</a>
             <a href="../auth/logout.php" class="btn btn-danger btn-sm">Logout</a>
         </div>
