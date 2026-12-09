@@ -2,14 +2,22 @@
 session_start();
 require_once '../config/database.php';
 
-if (!isset($_SESSION['id_user']) or strtolower($_SESSION['nama_role']) !== 'admin') {
+if (!isset($_SESSION['id_user']) || strtolower($_SESSION['nama_role']) !== 'admin') {
     header("Location: ../auth/login.php");
     exit;
 }
 
-$total_obat     = mysqli_fetch_assoc(mysqli_query($conn, "SELECT COUNT(*) AS total FROM medicines"))['total'] ?? 0;
-$total_kategori = mysqli_fetch_assoc(mysqli_query($conn, "SELECT COUNT(*) AS total FROM categories"))['total'] ?? 0;
-$total_user     = mysqli_fetch_assoc(mysqli_query($conn, "SELECT COUNT(*) AS total FROM users"))['total'] ?? 0;
+$total_obat       = mysqli_fetch_assoc(mysqli_query($conn, "SELECT COUNT(*) AS total FROM medicines"))['total'] ?? 0;
+$total_kategori   = mysqli_fetch_assoc(mysqli_query($conn, "SELECT COUNT(*) AS total FROM categories"))['total'] ?? 0;
+$total_supplier   = mysqli_fetch_assoc(mysqli_query($conn, "SELECT COUNT(*) AS total FROM suppliers"))['total'] ?? 0;
+$total_pesanan    = mysqli_fetch_assoc(mysqli_query($conn, "SELECT COUNT(*) AS total FROM orders"))['total'] ?? 0;
+$total_pendapatan = mysqli_fetch_assoc(mysqli_query($conn, "SELECT COALESCE(SUM(total_harga), 0) AS total FROM orders WHERE status_pesanan != 'Dibatalkan'"))['total'] ?? 0;
+
+$pesanan_terbaru = mysqli_query($conn, "SELECT orders.*, users.nama_lengkap 
+                                        FROM orders 
+                                        LEFT JOIN users ON orders.id_user = users.id_user 
+                                        ORDER BY orders.id_pesanan DESC 
+                                        LIMIT 5");
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -22,10 +30,13 @@ $total_user     = mysqli_fetch_assoc(mysqli_query($conn, "SELECT COUNT(*) AS tot
 <body class="bg-light">
     <nav class="navbar navbar-dark bg-success px-4">
         <a class="navbar-brand fw-bold" href="dashboard.php">E-Pharmacy Admin</a>
-        <div class="d-flex gap-2 align-items-center">
+        <div class="d-flex gap-2 align-items-center flex-wrap">
             <span class="text-white small d-none d-md-inline me-2">Halo, <?php echo htmlspecialchars($_SESSION['nama_lengkap']); ?></span>
-            <a href="obat.php" class="btn btn-light btn-sm fw-semibold text-success">Kelola Obat</a>
-            <a href="kategori.php" class="btn btn-outline-light btn-sm">Kelola Kategori</a>
+            <a href="dashboard.php" class="btn btn-light btn-sm fw-semibold text-success">Dashboard</a>
+            <a href="obat.php" class="btn btn-outline-light btn-sm">Obat</a>
+            <a href="kategori.php" class="btn btn-outline-light btn-sm">Kategori</a>
+            <a href="supplier.php" class="btn btn-outline-light btn-sm">Supplier</a>
+            <a href="laporan.php" class="btn btn-outline-light btn-sm">Laporan</a>
             <a href="../auth/logout.php" class="btn btn-danger btn-sm">Logout</a>
         </div>
     </nav>
@@ -34,41 +45,82 @@ $total_user     = mysqli_fetch_assoc(mysqli_query($conn, "SELECT COUNT(*) AS tot
         <h4 class="fw-bold text-success mb-4">Dashboard Admin</h4>
 
         <div class="row g-3 mb-4">
-            <div class="col-md-4">
+            <div class="col-md-3">
                 <div class="card border-0 shadow-sm">
                     <div class="card-body">
-                        <p class="text-muted small mb-1">Total Data Obat</p>
+                        <p class="text-muted small mb-1">Total Obat</p>
                         <h3 class="fw-bold text-success mb-0"><?php echo $total_obat; ?></h3>
                     </div>
                 </div>
             </div>
-            <div class="col-md-4">
+            <div class="col-md-3">
                 <div class="card border-0 shadow-sm">
                     <div class="card-body">
                         <p class="text-muted small mb-1">Total Kategori</p>
-                        <h3 class="fw-bold text-primary mb-0"><?php echo $total_kategori; ?></h3>
+                        <h3 class="fw-bold text-info mb-0"><?php echo $total_kategori; ?></h3>
                     </div>
                 </div>
             </div>
-            <div class="col-md-4">
+            <div class="col-md-3">
                 <div class="card border-0 shadow-sm">
                     <div class="card-body">
-                        <p class="text-muted small mb-1">Total Pengguna</p>
-                        <h3 class="fw-bold text-dark mb-0"><?php echo $total_user; ?></h3>
+                        <p class="text-muted small mb-1">Total Supplier</p>
+                        <h3 class="fw-bold text-warning mb-0"><?php echo $total_supplier; ?></h3>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body">
+                        <p class="text-muted small mb-1">Total Pesanan</p>
+                        <h3 class="fw-bold text-primary mb-0"><?php echo $total_pesanan; ?></h3>
                     </div>
                 </div>
             </div>
         </div>
 
-        <div class="card border-0 shadow-sm">
-            <div class="card-body d-flex flex-wrap gap-2 align-items-center justify-content-between">
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-body d-flex justify-content-between align-items-center">
                 <div>
-                    <h6 class="fw-bold mb-1">Menu Cepat</h6>
-                    <p class="text-muted small mb-0">Pilih menu untuk mengelola data E-Pharmacy.</p>
+                    <p class="text-muted small mb-1">Estimasi Total Pendapatan (Pesanan Aktif)</p>
+                    <h4 class="fw-bold text-success mb-0">Rp <?php echo number_format($total_pendapatan, 0, ',', '.'); ?></h4>
                 </div>
-                <div class="d-flex gap-2">
-                    <a href="obat.php" class="btn btn-success btn-sm fw-semibold">Buka Kelola Obat</a>
-                    <a href="kategori.php" class="btn btn-outline-success btn-sm">Buka Kelola Kategori</a>
+                <a href="laporan.php" class="btn btn-success btn-sm fw-semibold">Lihat Laporan Lengkap →</a>
+            </div>
+        </div>
+
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <h6 class="fw-bold text-success mb-3">5 Pesanan Terbaru</h6>
+                <div class="table-responsive">
+                    <table class="table table-bordered align-middle mb-0">
+                        <thead class="table-success">
+                            <tr>
+                                <th>ID Pesanan</th>
+                                <th>Tanggal</th>
+                                <th>Pelanggan</th>
+                                <th>Total Harga</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php if ($pesanan_terbaru && mysqli_num_rows($pesanan_terbaru) > 0): ?>
+                                <?php while ($row = mysqli_fetch_assoc($pesanan_terbaru)): ?>
+                                <tr>
+                                    <td>#<?php echo $row['id_pesanan']; ?></td>
+                                    <td><?php echo htmlspecialchars($row['tanggal_pesanan'] ?? '-'); ?></td>
+                                    <td class="fw-semibold"><?php echo htmlspecialchars($row['nama_lengkap'] ?? '-'); ?></td>
+                                    <td>Rp <?php echo number_format($row['total_harga'] ?? 0, 0, ',', '.'); ?></td>
+                                    <td><span class="badge bg-primary"><?php echo htmlspecialchars($row['status_pesanan'] ?? 'Menunggu'); ?></span></td>
+                                </tr>
+                                <?php endwhile; ?>
+                            <?php else: ?>
+                                <tr>
+                                    <td colspan="5" class="text-center text-muted small">Belum ada data pesanan.</td>
+                                </tr>
+                            <?php endif; ?>
+                        </tbody>
+                    </table>
                 </div>
             </div>
         </div>
