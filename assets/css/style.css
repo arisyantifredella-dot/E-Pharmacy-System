@@ -1,0 +1,241 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
+:root {
+    --primary-color: #15803d;
+    --primary-dark: #14532d;
+    --primary-light: #dcfce7;
+    --accent-color: #0ea5e9;
+    --bg-body: #f4f7f6;
+    --text-main: #1e293b;
+    --text-muted: #64748b;
+    --card-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+    --card-hover-shadow: 0 12px 30px rgba(21, 128, 61, 0.14);
+}
+
+* {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+}
+
+body {
+    background-color: var(--bg-body) !important;
+    color: var(--text-main);
+    line-height: 1.6;
+}
+
+/* Navbar Modern */
+.navbar.bg-success {
+    background: linear-gradient(135deg, var(--primary-dark) 0%, var(--primary-color) 100%) !important;
+    box-shadow: 0 4px 14px rgba(20, 83, 45, 0.18);
+    padding-top: 0.85rem;
+    padding-bottom: 0.85rem;
+}
+
+.navbar-brand {
+    letter-spacing: -0.3px;
+    font-size: 1.25rem;
+}
+
+/* Card & Animasi Hover */
+.card {
+    border-radius: 14px !important;
+    box-shadow: var(--card-shadow) !important;
+    transition: transform 0.22s ease, box-shadow 0.22s ease;
+}
+
+.card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--card-hover-shadow) !important;
+}
+
+/* Tombol */
+.btn {
+    border-radius: 9px;
+    font-weight: 600;
+    transition: all 0.2s ease;
+}
+
+.btn-success {
+    background-color: var(--primary-color);
+    border-color: var(--primary-color);
+}
+
+.btn-success:hover {
+    background-color: var(--primary-dark);
+    border-color: var(--primary-dark);
+    transform: translateY(-1px);
+}
+
+/* Tabel Rapi */
+.table-responsive {
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: var(--card-shadow);
+}
+
+.table {
+    margin-bottom: 0;
+}
+
+.table thead.table-success th {
+    background-color: var(--primary-light) !important;
+    color: var(--primary-dark) !important;
+    font-weight: 700;
+    border-bottom: 2px solid #bbf7d0;
+    font-size: 0.88rem;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+}
+
+/* Input & Form */
+.form-control, .form-select {
+    border-radius: 9px;
+    border: 1px solid #cbd5e1;
+    padding: 0.58rem 0.9rem;
+}
+
+.form-control:focus, .form-select:focus {
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 0.2rem rgba(21, 128, 61, 0.15);
+}
+
+/* Hero Landing Page */
+.hero-section {
+    background: linear-gradient(135deg, #14532d 0%, #15803d 55%, #16a34a 100%);
+    color: #ffffff;
+    padding: 90px 0 80px;
+    position: relative;
+    overflow: hidden;
+}
+
+.hero-badge {
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    color: #ffffff;
+    padding: 6px 14px;
+    border-radius: 50px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    display: inline-block;
+}
+
+.hero-glass-card {
+    background: rgba(255, 255, 255, 0.12);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 18px;
+    padding: 28px;
+}
+
+.icon-box {
+    width: 52px;
+    height: 52px;
+    border-radius: 12px;
+    background-color: var(--primary-light);
+    color: var(--primary-color);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.4rem;
+    font-weight: 700;
+}
+
+.step-circle {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: var(--primary-color);
+    color: #fff;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 12px;
+}
+
+/* Halaman Login Split-Screen */
+.login-wrapper {
+    min-height: 100vh;
+    background: linear-gradient(135deg, #ecfdf5 0%, #f4f7f6 50%, #e0f2fe 100%);
+    display: flex;
+    align-items: center;
+    padding: 2rem 0;
+}
+
+.login-card {
+    border-radius: 20px !important;
+    overflow: hidden;
+    box-shadow: 0 20px 45px rgba(15, 23, 42, 0.1) !important;
+}
+
+.login-card:hover {
+    transform: none;
+}
+
+.login-banner {
+    background: linear-gradient(145deg, #14532d 0%, #15803d 65%, #16a34a 100%);
+    color: #ffffff;
+    padding: 3rem 2.5rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.login-feature-item {
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 12px;
+    padding: 0.75rem 1rem;
+    font-size: 0.86rem;
+}
+
+/* Katalog Obat Pelanggan */
+.catalog-banner {
+    background: linear-gradient(135deg, #14532d 0%, #15803d 100%);
+    border-radius: 18px;
+    color: #ffffff;
+    padding: 2rem;
+    box-shadow: 0 10px 25px rgba(21, 128, 61, 0.18);
+}
+
+.medicine-card {
+    border-radius: 16px !important;
+    overflow: hidden;
+}
+
+.medicine-thumb {
+    height: 120px;
+    background: linear-gradient(135deg, #dcfce7 0%, #f0fdf4 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+}
+
+.medicine-thumb i {
+    font-size: 2.8rem;
+    color: var(--primary-color);
+    opacity: 0.85;
+}
+
+.medicine-badge-top {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+}
+
+.medicine-code-top {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    background: rgba(255, 255, 255, 0.9);
+    color: var(--primary-dark);
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 6px;
+}
+
+footer.footer-pharmacy {
+    background-color: #0f172a;
+    color: #94a3b8;
+}
