@@ -64,7 +64,7 @@ $total_stok_unit = mysqli_fetch_assoc(mysqli_query($conn, "SELECT COALESCE(SUM(j
             .card { box-shadow: none !important; border: 1px solid #dee2e6 !important; }
         }
     </style>
-</head>
+<link href="../assets/css/style.css" rel="stylesheet"></head>
 <body class="bg-light">
     <nav class="navbar navbar-dark bg-success px-4 no-print">
         <a class="navbar-brand fw-bold" href="dashboard.php">E-Pharmacy Admin</a>

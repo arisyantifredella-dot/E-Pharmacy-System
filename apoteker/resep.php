@@ -43,7 +43,7 @@ $resep = mysqli_query($conn, "SELECT prescriptions.*, users.nama_lengkap
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Verifikasi Resep - E-Pharmacy Apoteker</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-</head>
+<link href="../assets/css/style.css" rel="stylesheet"></head>
 <body class="bg-light">
     <nav class="navbar navbar-dark bg-success px-4">
         <a class="navbar-brand fw-bold" href="dashboard.php">E-Pharmacy Apoteker</a>
