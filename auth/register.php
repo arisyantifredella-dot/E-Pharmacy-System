@@ -2,88 +2,74 @@
 session_start();
 require_once '../config/database.php';
 
-$error = '';
-$success = '';
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    header("Location: register.html");
+    exit;
+}
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $nama     = mysqli_real_escape_string($conn, trim($_POST['nama_lengkap']));
-    $email    = mysqli_real_escape_string($conn, trim($_POST['email']));
-    $no_hp    = mysqli_real_escape_string($conn, trim($_POST['no_hp']));
-    $alamat   = mysqli_real_escape_string($conn, trim($_POST['alamat']));
-    $password = $_POST['password'];
+$nama     = trim($_POST['nama_lengkap'] ?? '');
+$email    = trim($_POST['email'] ?? '');
+$telepon  = trim($_POST['no_telepon'] ?? '');
+$alamat   = trim($_POST['alamat'] ?? '');
+$password = $_POST['password'] ?? '';
 
-    $cek = mysqli_query($conn, "SELECT id_user FROM users WHERE email = '$email'");
-    if (mysqli_num_rows($cek) > 0) {
-        $error = "Email sudah terdaftar. Silakan gunakan email lain atau login.";
-    } else {
-        $hashed_password = password_hash($password, PASSWORD_DEFAULT);
-        $query = "INSERT INTO users (id_role, nama_lengkap, email, password, no_hp, alamat) 
-                  VALUES (3, '$nama', '$email', '$hashed_password', '$no_hp', '$alamat')";
-        if (mysqli_query($conn, $query)) {
-            $success = "Registrasi berhasil! Silakan login menggunakan akun Anda.";
-        } else {
-            $error = "Terjadi kesalahan: " . mysqli_error($conn);
-        }
+if ($nama === '' || $email === '' || $password === '') {
+    header("Location: register.html?error=" . urlencode("Nama, email, dan password wajib diisi."));
+    exit;
+}
+
+if (strlen($password) < 6) {
+    header("Location: register.html?error=" . urlencode("Password minimal 6 karakter."));
+    exit;
+}
+
+$email_esc = mysqli_real_escape_string($conn, $email);
+$cek = mysqli_query($conn, "SELECT id_user FROM users WHERE email = '$email_esc' LIMIT 1");
+if ($cek && mysqli_num_rows($cek) > 0) {
+    header("Location: register.html?error=" . urlencode("Email sudah terdaftar. Silakan langsung masuk."));
+    exit;
+}
+
+// Ambil id_role Pelanggan secara otomatis
+$id_role = 3;
+$role_res = mysqli_query($conn, "SELECT id_role FROM roles WHERE LOWER(nama_role) = 'pelanggan' LIMIT 1");
+if ($role_res && mysqli_num_rows($role_res) === 1) {
+    $r = mysqli_fetch_assoc($role_res);
+    $id_role = (int)$r['id_role'];
+}
+
+// Deteksi kolom yang tersedia di tabel users supaya tidak error
+$user_cols = [];
+$col_res = mysqli_query($conn, "SHOW COLUMNS FROM users");
+while ($c = mysqli_fetch_assoc($col_res)) {
+    $user_cols[$c['Field']] = true;
+}
+
+$nama_esc = mysqli_real_escape_string($conn, $nama);
+$hash_esc = mysqli_real_escape_string($conn, password_hash($password, PASSWORD_DEFAULT));
+
+$fields = ['id_role', 'nama_lengkap', 'email', 'password'];
+$values = [$id_role, "'$nama_esc'", "'$email_esc'", "'$hash_esc'"];
+
+foreach (['no_telepon', 'telepon', 'no_hp'] as $tel_col) {
+    if (isset($user_cols[$tel_col])) {
+        $fields[] = $tel_col;
+        $values[] = "'" . mysqli_real_escape_string($conn, $telepon) . "'";
+        break;
     }
 }
-?>
 
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Daftar Akun - E-Pharmacy System</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-</head>
-<body class="bg-light py-5">
-    <div class="container">
-        <div class="row justify-content-center">
-            <div class="col-md-5">
-                <div class="card shadow-sm border-0">
-                    <div class="card-body p-4">
-                        <h4 class="text-center text-success fw-bold mb-1">Daftar Akun Pelanggan</h4>
-                        <p class="text-center text-muted small mb-4">E-Pharmacy System</p>
+if (isset($user_cols['alamat'])) {
+    $fields[] = 'alamat';
+    $values[] = "'" . mysqli_real_escape_string($conn, $alamat) . "'";
+}
 
-                        <?php if ($error): ?>
-                            <div class="alert alert-danger py-2 small"><?= htmlspecialchars($error); ?></div>
-                        <?php endif; ?>
-                        <?php if ($success): ?>
-                            <div class="alert alert-success py-2 small"><?= htmlspecialchars($success); ?> <a href="login.php" class="fw-bold">Login sekarang</a></div>
-                        <?php endif; ?>
+$sql = "INSERT INTO users (" . implode(', ', $fields) . ") VALUES (" . implode(', ', $values) . ")";
 
-                        <form method="POST" action="">
-                            <div class="mb-3">
-                                <label class="form-label small fw-semibold">Nama Lengkap</label>
-                                <input type="text" name="nama_lengkap" class="form-control" required>
-                            </div>
-                            <div class="mb-3">
-                                <label class="form-label small fw-semibold">Email</label>
-                                <input type="email" name="email" class="form-control" required>
-                            </div>
-                            <div class="mb-3">
-                                <label class="form-label small fw-semibold">No. HP / WhatsApp</label>
-                                <input type="text" name="no_hp" class="form-control" required>
-                            </div>
-                            <div class="mb-3">
-                                <label class="form-label small fw-semibold">Alamat Lengkap</label>
-                                <textarea name="alamat" class="form-control" rows="2" required></textarea>
-                            </div>
-                            <div class="mb-3">
-                                <label class="form-label small fw-semibold">Password</label>
-                                <input type="password" name="password" class="form-control" minlength="6" required>
-                            </div>
-                            <button type="submit" class="btn btn-success w-100 fw-semibold">Daftar</button>
-                        </form>
-
-                        <div class="text-center mt-3">
-                            <span class="small text-muted">Sudah punya akun?</span>
-                            <a href="login.php" class="small text-success text-decoration-none fw-semibold">Masuk di sini</a>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-</body>
-</html>
+if (mysqli_query($conn, $sql)) {
+    header("Location: login.html?success=" . urlencode("Pendaftaran berhasil! Silakan masuk dengan akun baru Anda."));
+    exit;
+} else {
+    header("Location: register.html?error=" . urlencode("Gagal mendaftar: " . mysqli_error($conn)));
+    exit;
+}
