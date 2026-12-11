@@ -1,6 +1,6 @@
 <?php
 session_start();
-require_once '../config/koneksi.php'; 
+require_once '../config/database.php'; 
 $id_pelanggan = $_SESSION['id_user'] ?? $_SESSION['id_pelanggan'] ?? null;
 if (!$id_pelanggan) {
     header('Location: ../login.php');
