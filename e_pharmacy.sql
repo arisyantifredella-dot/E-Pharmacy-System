@@ -286,7 +286,7 @@ CREATE TABLE `orders` (
 
 LOCK TABLES `orders` WRITE;
 /*!40000 ALTER TABLE `orders` DISABLE KEYS */;
-INSERT INTO `orders` VALUES (1,7,'2026-12-11 17:32:47',15000.00,'Nanggalo','rumah biru dekat mesjid al ikhlas','Menunggu Pembayaran','2026-12-11 17:32:47'),(2,9,'2026-12-12 08:57:52',25000.00,'nanggalo','rumah biru dekat mesjid al ikhlas','Menunggu Verifikasi Resep','2026-12-12 08:57:52');
+INSERT INTO `orders` VALUES (1,7,'2026-12-11 17:32:47',15000.00,'Nanggalo','rumah biru dekat mesjid al ikhlas','Diproses','2026-12-11 17:32:47'),(2,9,'2026-12-12 08:57:52',25000.00,'nanggalo','rumah biru dekat mesjid al ikhlas','Diproses','2026-12-12 08:57:52');
 /*!40000 ALTER TABLE `orders` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -350,7 +350,7 @@ CREATE TABLE `prescriptions` (
 
 LOCK TABLES `prescriptions` WRITE;
 /*!40000 ALTER TABLE `prescriptions` DISABLE KEYS */;
-INSERT INTO `prescriptions` VALUES (1,2,NULL,'resep_9_1797065872.pdf','2026-12-12 08:57:52','Menunggu',NULL,NULL);
+INSERT INTO `prescriptions` VALUES (1,2,2,'resep_9_1797065872.pdf','2026-12-12 08:57:52','Disetujui','','2026-12-12 16:30:29');
 /*!40000 ALTER TABLE `prescriptions` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -523,7 +523,7 @@ CREATE TABLE `users` (
   UNIQUE KEY `email` (`email`),
   KEY `fk_users_roles` (`id_role`),
   CONSTRAINT `fk_users_roles` FOREIGN KEY (`id_role`) REFERENCES `roles` (`id_role`) ON UPDATE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=10 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -532,7 +532,7 @@ CREATE TABLE `users` (
 
 LOCK TABLES `users` WRITE;
 /*!40000 ALTER TABLE `users` DISABLE KEYS */;
-INSERT INTO `users` VALUES (1,1,'Admin E-Pharmacy','admin@epharmacy.com','$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi','081234567890','Padang',NULL,'Aktif','2026-11-29 08:32:33','2026-11-29 08:32:33'),(2,2,'Apoteker Siti','apoteker@epharmacy.com','$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi','081234567891','Padang',NULL,'Aktif','2026-11-29 08:32:33','2026-11-29 08:32:33'),(3,3,'Budi Santoso','budi@gmail.com','$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi','081234567892','Padang',NULL,'Aktif','2026-11-29 08:32:33','2026-11-29 08:32:33'),(4,3,'Syauqi','pelanggan@epharmacy.com','$2y$10$m0K.YuYe4OBZiZeXMGjBA.otNXGWQEpLYdRi.EnLfD7qJlK7Y1L9.','089531590078','cendrawasih',NULL,'Aktif','2026-11-29 09:35:55','2026-11-29 09:35:55'),(5,3,'Habibullah','Syauqi@gmail.com','$2y$10$BAANG.1JKLycS3uwJEWcQOTGefctLw3wEOPqo0STeMkVKAf/dDAqe','089531590078','tunggul hitam',NULL,'Aktif','2026-11-29 09:38:29','2026-11-29 09:38:29'),(6,3,'Syahara','syahara12@gmail.com','$2y$10$2e8/wOSbTkt9r4BAmZnIkeSWY4pAgQlJEp1bktZg0o9k2WgrCWfES','089525567778','Maransi',NULL,'Aktif','2026-12-09 19:16:29','2026-12-09 19:16:29'),(7,3,'pakri','pakri1212@gmail.com','$2y$10$vPaZPLoAuv3YjZhserkzZ.2tVwiKIMV6UfRiyCwl.2fWml.9W8PV2','089587654432','bypass',NULL,'Aktif','2026-12-11 14:06:01','2026-12-11 14:06:01'),(8,3,'Muhammad Syauqi Habibullah','syauqi12@gmail.com','$2y$10$XK1nx511nIq79FdKyffCOejPkTJsf6Q56XpK8bZL1osaXvJlp1Zxu','082376752229','Nanggalo',NULL,'Aktif','2026-12-11 17:31:07','2026-12-11 17:31:07'),(9,3,'Pelanggan Umum','guest@epharmacy.com','$2y$10$Aijq5MO0NmKNl/33DgqkpuNtS92.d2KXEsQptWj537A9pSIGiUoOC','-','-',NULL,'Aktif','2026-12-12 08:57:01','2026-12-12 08:57:01');
+INSERT INTO `users` VALUES (1,1,'Admin E-Pharmacy','admin@gmail.com','$2y$10$R0cbV7pj5R0bfbhCv.Hmhe5v8EgNEUOVPLhgSgdabOdDj8dW2payC','081234567890','Apotek E-Pharmacy',NULL,'Aktif','2026-12-12 09:25:08','2026-12-12 09:25:08'),(2,2,'Apoteker E-Pharmacy','apoteker@gmail.com','$2y$10$K6gfsWTvuHwF0Zl4cGAg2egEatflYShbxXtJwAXrghOdV.1p1aRj6','081234567890','Apotek E-Pharmacy',NULL,'Aktif','2026-12-12 09:25:08','2026-12-12 09:25:08');
 /*!40000 ALTER TABLE `users` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
@@ -545,4 +545,4 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-12-12 16:17:55
+-- Dump completed on 2026-12-12 16:32:04
