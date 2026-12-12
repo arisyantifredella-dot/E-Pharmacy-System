@@ -1,5 +1,5 @@
-<?php
-session_start();
+﻿<?php
+require_once 'guest_session.php';
 require_once '../config/database.php';
 
 if (!isset($_SESSION['id_user']) or strtolower($_SESSION['nama_role']) !== 'pelanggan') {
@@ -72,7 +72,7 @@ if (!empty($_SESSION['keranjang'])) {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Keranjang Belanja - E-Pharmacy</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-</head>
+<link href="../assets/css/style.css" rel="stylesheet"></head>
 <body class="bg-light">
     <nav class="navbar navbar-dark bg-success px-4">
         <a class="navbar-brand fw-bold" href="index.php">E-Pharmacy</a>
@@ -80,7 +80,7 @@ if (!empty($_SESSION['keranjang'])) {
             <a href="index.php" class="btn btn-outline-light btn-sm">Katalog</a>
             <a href="keranjang.php" class="btn btn-light btn-sm fw-semibold text-success">Keranjang</a>
             <a href="pesanan.php" class="btn btn-outline-light btn-sm">Pesanan Saya</a>
-            <a href="../auth/logout.php" class="btn btn-danger btn-sm">Logout</a>
+            <a href="../index.html" class="btn btn-outline-light btn-sm">Beranda</a>
         </div>
     </nav>
 
@@ -137,8 +137,8 @@ if (!empty($_SESSION['keranjang'])) {
             </div>
 
             <div class="d-flex justify-content-between mt-3">
-                <a href="index.php" class="btn btn-outline-secondary btn-sm">← Lanjut Belanja</a>
-                <a href="checkout.php" class="btn btn-success fw-semibold">Lanjut ke Checkout →</a>
+                <a href="index.php" class="btn btn-outline-secondary btn-sm">â† Lanjut Belanja</a>
+                <a href="checkout.php" class="btn btn-success fw-semibold">Lanjut ke Checkout â†’</a>
             </div>
         <?php endif; ?>
     </div>

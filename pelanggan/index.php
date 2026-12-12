@@ -1,5 +1,5 @@
 <?php
-session_start();
+require_once 'guest_session.php';
 require_once '../config/database.php';
 
 if (!isset($_SESSION['id_user']) || strtolower($_SESSION['nama_role']) !== 'pelanggan') {
