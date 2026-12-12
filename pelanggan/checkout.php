@@ -7,8 +7,8 @@ if (empty($_SESSION['keranjang'])) {
     exit;
 }
 
-// Helper agar nilai status selalu cocok meski kolom DB bertipe ENUM
-function pilihStatusValid($type_str, $kandidat, $fallback) {
+// Helper agar nilai status/metode selalu cocok meski kolom DB bertipe ENUM
+function pilihNilaiValid($type_str, $kandidat, $fallback) {
     if (stripos($type_str, 'enum(') === 0) {
         preg_match_all("/'([^']+)'/", $type_str, $matches);
         $opsi = $matches[1] ?? [];
@@ -24,6 +24,90 @@ function pilihStatusValid($type_str, $kandidat, $fallback) {
     return $fallback;
 }
 
+// Daftar 10 Bank Indonesia dengan logo asli (lokal + fallback online)
+$daftar_bank = [
+    [
+        'kode'     => 'BCA',
+        'nama'     => 'Bank BCA',
+        'norek'    => '8210-4455-8899',
+        'an'       => 'PT Apotek E-Pharmacy Official',
+        'logo'     => '../assets/img/payment/bca.svg',
+        'fallback' => 'https://commons.wikimedia.org/wiki/Special:FilePath/Bank_Central_Asia.svg'
+    ],
+    [
+        'kode'     => 'BRI',
+        'nama'     => 'Bank BRI',
+        'norek'    => '0058-01-002345-30-8',
+        'an'       => 'PT Apotek E-Pharmacy Official',
+        'logo'     => '../assets/img/payment/bri.svg',
+        'fallback' => 'https://commons.wikimedia.org/wiki/Special:FilePath/BRI_2020.svg'
+    ],
+    [
+        'kode'     => 'BNI',
+        'nama'     => 'Bank BNI',
+        'norek'    => '0488-7766-12',
+        'an'       => 'PT Apotek E-Pharmacy Official',
+        'logo'     => '../assets/img/payment/bni.svg',
+        'fallback' => 'https://commons.wikimedia.org/wiki/Special:FilePath/Bank_Negara_Indonesia_logo_(2004).svg'
+    ],
+    [
+        'kode'     => 'Mandiri',
+        'nama'     => 'Bank Mandiri',
+        'norek'    => '111-00-0987654-3',
+        'an'       => 'PT Apotek E-Pharmacy Official',
+        'logo'     => '../assets/img/payment/mandiri.svg',
+        'fallback' => 'https://commons.wikimedia.org/wiki/Special:FilePath/Bank_Mandiri_logo_2016.svg'
+    ],
+    [
+        'kode'     => 'BSI',
+        'nama'     => 'Bank Syariah Indonesia (BSI)',
+        'norek'    => '7188-5544-21',
+        'an'       => 'PT Apotek E-Pharmacy Official',
+        'logo'     => '../assets/img/payment/bsi.svg',
+        'fallback' => 'https://commons.wikimedia.org/wiki/Special:FilePath/Bank_Syariah_Indonesia.svg'
+    ],
+    [
+        'kode'     => 'CIMB Niaga',
+        'nama'     => 'CIMB Niaga',
+        'norek'    => '8001-4433-9900',
+        'an'       => 'PT Apotek E-Pharmacy Official',
+        'logo'     => '../assets/img/payment/cimb.svg',
+        'fallback' => 'https://commons.wikimedia.org/wiki/Special:FilePath/CIMB_Niaga_logo.svg'
+    ],
+    [
+        'kode'     => 'BTN',
+        'nama'     => 'Bank BTN',
+        'norek'    => '00045-01-50-012345-6',
+        'an'       => 'PT Apotek E-Pharmacy Official',
+        'logo'     => '../assets/img/payment/btn.svg',
+        'fallback' => 'https://commons.wikimedia.org/wiki/Special:FilePath/BTN_2024.svg'
+    ],
+    [
+        'kode'     => 'Danamon',
+        'nama'     => 'Bank Danamon',
+        'norek'    => '3560-8877-4411',
+        'an'       => 'PT Apotek E-Pharmacy Official',
+        'logo'     => '../assets/img/payment/danamon.svg',
+        'fallback' => 'https://commons.wikimedia.org/wiki/Special:FilePath/Danamon_(2024).svg'
+    ],
+    [
+        'kode'     => 'Permata',
+        'nama'     => 'Permata Bank',
+        'norek'    => '4120-9900-5566',
+        'an'       => 'PT Apotek E-Pharmacy Official',
+        'logo'     => '../assets/img/payment/permata.svg',
+        'fallback' => 'https://commons.wikimedia.org/wiki/Special:FilePath/Permata_Bank_(2024).svg'
+    ],
+    [
+        'kode'     => 'Bank Mega',
+        'nama'     => 'Bank Mega',
+        'norek'    => '01-074-00-11-22334-5',
+        'an'       => 'PT Apotek E-Pharmacy Official',
+        'logo'     => '../assets/img/payment/mega.svg',
+        'fallback' => 'https://commons.wikimedia.org/wiki/Special:FilePath/Bank_Mega_2013.svg'
+    ]
+];
+
 // Ambil detail obat dari $_SESSION['keranjang']
 $items = [];
 $grand_total = 0;
@@ -33,8 +117,8 @@ $ids = implode(',', array_map('intval', array_keys($_SESSION['keranjang'])));
 $query = mysqli_query($conn, "SELECT * FROM medicines WHERE id_obat IN ($ids)");
 if ($query) {
     while ($row = mysqli_fetch_assoc($query)) {
-        $id_obat  = (int)$row['id_obat'];
-        $qty      = (int)($_SESSION['keranjang'][$id_obat] ?? 0);
+        $id_obat = (int)$row['id_obat'];
+        $qty     = (int)($_SESSION['keranjang'][$id_obat] ?? 0);
         if ($qty <= 0) continue;
 
         $subtotal = (float)$row['harga'] * $qty;
@@ -56,6 +140,8 @@ if (empty($items)) {
 }
 
 $error_msg = '';
+$selected_metode = $_POST['metode_pembayaran'] ?? 'Transfer Bank';
+$selected_bank   = $_POST['bank_tujuan'] ?? 'BCA';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $id_user           = (int)($_SESSION['id_user'] ?? 1);
@@ -63,10 +149,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $no_hp             = trim($_POST['no_hp'] ?? '');
     $alamat_pengiriman = trim($_POST['alamat_pengiriman'] ?? '');
     $metode_pembayaran = trim($_POST['metode_pembayaran'] ?? 'Transfer Bank');
+    $bank_tujuan       = trim($_POST['bank_tujuan'] ?? '');
     $catatan           = trim($_POST['catatan'] ?? '');
 
     if ($alamat_pengiriman === '') {
         $error_msg = 'Alamat pengiriman wajib diisi.';
+    } elseif ($metode_pembayaran === 'Transfer Bank' && $bank_tujuan === '') {
+        $error_msg = 'Silakan pilih salah satu bank tujuan transfer.';
+    }
+
+    // Gabungkan nama bank ke metode pembayaran agar tersimpan jelas di riwayat
+    $metode_label = $metode_pembayaran;
+    if ($metode_pembayaran === 'Transfer Bank' && $bank_tujuan !== '') {
+        $metode_label = "Transfer Bank - $bank_tujuan";
     }
 
     // Proses upload resep jika ada obat wajib resep atau pelanggan melampirkan file
@@ -145,13 +240,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             foreach (['metode_pembayaran', 'metode_bayar'] as $col) {
                 if (isset($order_cols[$col])) {
-                    $data_order[$col] = "'" . mysqli_real_escape_string($conn, $metode_pembayaran) . "'";
+                    $metode_simpan = pilihNilaiValid(
+                        $order_cols[$col]['Type'],
+                        [$metode_label, $metode_pembayaran, 'Transfer Bank', 'Transfer', 'QRIS', 'E-Wallet', 'COD'],
+                        $metode_label
+                    );
+                    $data_order[$col] = "'" . mysqli_real_escape_string($conn, $metode_simpan) . "'";
                     break;
                 }
             }
             foreach (['catatan', 'keterangan'] as $col) {
                 if (isset($order_cols[$col])) {
-                    $data_order[$col] = "'" . mysqli_real_escape_string($conn, $catatan) . "'";
+                    $catatan_final = $catatan;
+                    if ($metode_pembayaran === 'Transfer Bank' && $bank_tujuan !== '') {
+                        $info_bank = "[Bank: $bank_tujuan]";
+                        $catatan_final = $catatan_final !== '' ? "$info_bank $catatan_final" : $info_bank;
+                    }
+                    $data_order[$col] = "'" . mysqli_real_escape_string($conn, $catatan_final) . "'";
                     break;
                 }
             }
@@ -164,9 +269,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             foreach (['status_pesanan', 'status'] as $col) {
                 if (isset($order_cols[$col])) {
                     $kandidat = $butuh_resep
-                        ? ['menunggu_verifikasi', 'menunggu verifikasi', 'menunggu konfirmasi', 'pending', 'menunggu', 'diproses']
-                        : ['pending', 'menunggu konfirmasi', 'menunggu_pembayaran', 'diproses', 'menunggu'];
-                    $status_val = pilihStatusValid($order_cols[$col]['Type'], $kandidat, $butuh_resep ? 'Menunggu Verifikasi' : 'Menunggu Konfirmasi');
+                        ? ['menunggu_verifikasi', 'menunggu verifikasi', 'menunggu verifikasi resep', 'menunggu konfirmasi', 'pending', 'menunggu', 'diproses']
+                        : ['menunggu_pembayaran', 'menunggu pembayaran', 'pending', 'menunggu konfirmasi', 'diproses', 'menunggu'];
+                    $status_val = pilihNilaiValid($order_cols[$col]['Type'], $kandidat, $butuh_resep ? 'Menunggu Verifikasi Resep' : 'Menunggu Pembayaran');
                     $data_order[$col] = "'" . mysqli_real_escape_string($conn, $status_val) . "'";
                     break;
                 }
@@ -245,7 +350,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     }
                     foreach (['status_verifikasi', 'status'] as $col) {
                         if (isset($rx_cols[$col])) {
-                            $rx_status = pilihStatusValid($rx_cols[$col]['Type'], ['menunggu', 'pending', 'menunggu_verifikasi', 'menunggu verifikasi'], 'Menunggu');
+                            $rx_status = pilihNilaiValid($rx_cols[$col]['Type'], ['menunggu', 'pending', 'menunggu_verifikasi', 'menunggu verifikasi'], 'Menunggu');
                             $row_rx[$col] = "'" . mysqli_real_escape_string($conn, $rx_status) . "'";
                             break;
                         }
@@ -305,6 +410,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 }
+
+$qris_payload = rawurlencode("00020101021226580014ID.EPHARMACY.QR0118936009143000849210520459125303360540" . (int)$grand_total . "5802ID5919E-PHARMACY OFFICIAL6006PADANG6304ABCD");
+$qris_img_url = "https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=10&data=" . $qris_payload;
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -315,6 +423,61 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <link href="../assets/css/style.css" rel="stylesheet">
+    <style>
+        .bank-option input[type="radio"] {
+            display: none;
+        }
+        .bank-card {
+            border: 1.5px solid #dee2e6;
+            border-radius: 10px;
+            padding: 10px 8px;
+            background: #ffffff;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            text-align: center;
+        }
+        .bank-card:hover {
+            border-color: #198754;
+            background: #f4fbf7;
+            transform: translateY(-1px);
+        }
+        .bank-option input[type="radio"]:checked + .bank-card {
+            border-color: #198754;
+            background: #e9f7ef;
+            box-shadow: 0 0 0 2px rgba(25, 135, 84, 0.2);
+        }
+        .bank-logo {
+            height: 28px;
+            max-width: 92px;
+            object-fit: contain;
+        }
+        .bank-name-label {
+            font-size: 0.72rem;
+            font-weight: 600;
+            color: #495057;
+            line-height: 1.2;
+        }
+        .payment-box {
+            border: 1px solid #d1e7dd;
+            background: #f8fdf9;
+            border-radius: 12px;
+            padding: 16px;
+        }
+        .qris-frame {
+            background: #ffffff;
+            border: 2px solid #e9ecef;
+            border-radius: 14px;
+            padding: 18px;
+            max-width: 300px;
+            margin: 0 auto;
+        }
+    </style>
 </head>
 <body>
     <nav class="navbar navbar-dark bg-success px-4 sticky-top">
@@ -343,7 +506,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <?php endif; ?>
 
         <div class="row g-4">
-            <!-- Form Pengiriman & Resep -->
+            <!-- Form Pengiriman & Pembayaran -->
             <div class="col-lg-7">
                 <div class="card border-0 p-4">
                     <h5 class="fw-bold mb-3">Data Pengiriman &amp; Pembayaran</h5>
@@ -366,11 +529,123 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                         <div class="mb-3">
                             <label class="form-label small fw-semibold">Metode Pembayaran</label>
-                            <select name="metode_pembayaran" class="form-select">
-                                <option value="Transfer Bank">Transfer Bank</option>
-                                <option value="E-Wallet / QRIS">E-Wallet / QRIS</option>
-                                <option value="COD">COD (Bayar di Tempat)</option>
+                            <select name="metode_pembayaran" id="metodePembayaran" class="form-select">
+                                <option value="Transfer Bank" <?php echo $selected_metode === 'Transfer Bank' ? 'selected' : ''; ?>>Transfer Bank (10 Bank)</option>
+                                <option value="E-Wallet / QRIS" <?php echo $selected_metode === 'E-Wallet / QRIS' ? 'selected' : ''; ?>>E-Wallet / QRIS</option>
+                                <option value="COD" <?php echo $selected_metode === 'COD' ? 'selected' : ''; ?>>COD (Bayar di Tempat)</option>
                             </select>
+                        </div>
+
+                        <!-- PANEL 1: TRANSFER BANK (10 BANK) -->
+                        <div id="panelTransferBank" class="payment-box mb-3">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="small fw-bold text-success"><i class="bi bi-bank me-1"></i> Pilih Bank Tujuan Transfer</span>
+                                <span class="badge bg-success-subtle text-success">10 Bank Tersedia</span>
+                            </div>
+
+                            <div class="row g-2 mb-3">
+                                <?php foreach ($daftar_bank as $idx => $bank): ?>
+                                    <?php $is_checked = ($selected_bank === $bank['kode']) ? 'checked' : ''; ?>
+                                    <div class="col-6 col-sm-4 col-md-3">
+                                        <label class="bank-option w-100 h-100">
+                                            <input type="radio"
+                                                   name="bank_tujuan"
+                                                   value="<?php echo htmlspecialchars($bank['kode']); ?>"
+                                                   data-nama="<?php echo htmlspecialchars($bank['nama']); ?>"
+                                                   data-norek="<?php echo htmlspecialchars($bank['norek']); ?>"
+                                                   data-an="<?php echo htmlspecialchars($bank['an']); ?>"
+                                                   data-logo="<?php echo htmlspecialchars($bank['logo']); ?>"
+                                                   data-fallback="<?php echo htmlspecialchars($bank['fallback']); ?>"
+                                                   <?php echo $is_checked; ?>>
+                                            <div class="bank-card">
+                                                <img src="<?php echo htmlspecialchars($bank['logo']); ?>"
+                                                     alt="<?php echo htmlspecialchars($bank['nama']); ?>"
+                                                     class="bank-logo"
+                                                     referrerpolicy="no-referrer"
+                                                     onerror="if(!this.dataset.err){this.dataset.err='1';this.src='<?php echo htmlspecialchars($bank['fallback']); ?>';}">
+                                                <span class="bank-name-label"><?php echo htmlspecialchars($bank['kode']); ?></span>
+                                            </div>
+                                        </label>
+                                    </div>
+                                <?php endforeach; ?>
+                            </div>
+
+                            <!-- Detail Rekening Terpilih -->
+                            <div class="bg-white border rounded-3 p-3">
+                                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                                    <div class="d-flex align-items-center gap-2">
+                                        <img id="detailBankLogo" src="" alt="Logo Bank" style="height:24px; max-width:80px; object-fit:contain;" referrerpolicy="no-referrer">
+                                        <span id="detailBankNama" class="fw-bold small text-dark"></span>
+                                    </div>
+                                    <button type="button" id="btnCopyRek" class="btn btn-outline-success btn-sm py-0 px-2" onclick="salinRekening()">
+                                        <i class="bi bi-clipboard me-1"></i>Salin No. Rek
+                                    </button>
+                                </div>
+                                <div class="fs-5 fw-bold text-success font-monospace" id="detailBankNorek"></div>
+                                <div class="small text-muted">
+                                    Atas Nama: <strong class="text-dark" id="detailBankAn"></strong>
+                                </div>
+                                <div class="small text-muted mt-1">
+                                    Nominal Transfer: <strong class="text-success">Rp <?php echo number_format($grand_total, 0, ',', '.'); ?></strong>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- PANEL 2: E-WALLET / QRIS -->
+                        <div id="panelQris" class="payment-box mb-3 d-none text-center">
+                            <div class="qris-frame shadow-sm">
+                                <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-2">
+                                    <img src="../assets/img/payment/qris.svg"
+                                         alt="QRIS"
+                                         style="height:26px; object-fit:contain;"
+                                         referrerpolicy="no-referrer"
+                                         onerror="if(!this.dataset.err){this.dataset.err='1';this.src='https://commons.wikimedia.org/wiki/Special:FilePath/QRIS_Logo.svg';}">
+                                    <span class="badge bg-danger-subtle text-danger">QRIS Nasional</span>
+                                </div>
+                                <div class="fw-bold text-dark small">APOTEK E-PHARMACY OFFICIAL</div>
+                                <div class="text-muted" style="font-size:0.75rem;">NMID: ID1026000849210</div>
+
+                                <div class="my-3">
+                                    <img id="qrisBarcodeImg"
+                                         src="<?php echo htmlspecialchars($qris_img_url); ?>"
+                                         alt="Kode QRIS E-Pharmacy"
+                                         class="img-fluid border rounded p-1 bg-white"
+                                         style="width:210px; height:210px;"
+                                         onerror="this.style.display='none'; document.getElementById('qrisOfflineFallback').classList.remove('d-none');">
+                                    <!-- Fallback QR SVG jika sedang offline -->
+                                    <div id="qrisOfflineFallback" class="d-none border rounded p-3 bg-white text-center">
+                                        <i class="bi bi-qr-code text-dark" style="font-size:7rem; line-height:1;"></i>
+                                        <div class="small text-muted mt-1">Mode Offline QRIS</div>
+                                    </div>
+                                </div>
+
+                                <div class="bg-success-subtle text-success rounded py-2 px-3 mb-2">
+                                    <small class="d-block">Total yang Harus Dibayar</small>
+                                    <strong class="fs-5">Rp <?php echo number_format($grand_total, 0, ',', '.'); ?></strong>
+                                </div>
+
+                                <div class="d-flex flex-wrap justify-content-center gap-1 mt-2">
+                                    <span class="badge bg-light text-dark border">GoPay</span>
+                                    <span class="badge bg-light text-dark border">OVO</span>
+                                    <span class="badge bg-light text-dark border">DANA</span>
+                                    <span class="badge bg-light text-dark border">ShopeePay</span>
+                                    <span class="badge bg-light text-dark border">m-Banking</span>
+                                </div>
+                            </div>
+                            <p class="small text-muted mt-2 mb-0">
+                                Scan kode QRIS di atas menggunakan aplikasi e-wallet atau mobile banking Anda, lalu klik <strong>Buat Pesanan Sekarang</strong>.
+                            </p>
+                        </div>
+
+                        <!-- PANEL 3: COD -->
+                        <div id="panelCod" class="payment-box mb-3 d-none">
+                            <div class="d-flex align-items-start gap-2">
+                                <i class="bi bi-cash-stack text-success fs-4"></i>
+                                <div class="small">
+                                    <strong class="d-block text-success">Bayar di Tempat (COD)</strong>
+                                    Siapkan uang tunai pas sebesar <strong>Rp <?php echo number_format($grand_total, 0, ',', '.'); ?></strong> untuk dibayarkan langsung kepada kurir saat obat tiba di alamat Anda.
+                                </div>
+                            </div>
                         </div>
 
                         <?php if ($butuh_resep): ?>
@@ -402,7 +677,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             <!-- Ringkasan Pesanan -->
             <div class="col-lg-5">
-                <div class="card border-0 p-4">
+                <div class="card border-0 p-4 sticky-top" style="top: 80px;">
                     <h5 class="fw-bold mb-3">Ringkasan Belanja</h5>
                     <ul class="list-group list-group-flush mb-3">
                         <?php foreach ($items as $item): ?>
@@ -430,5 +705,59 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             </div>
         </div>
     </div>
+
+    <script>
+        const selectMetode = document.getElementById('metodePembayaran');
+        const panelBank    = document.getElementById('panelTransferBank');
+        const panelQris    = document.getElementById('panelQris');
+        const panelCod     = document.getElementById('panelCod');
+        const bankRadios   = document.querySelectorAll('input[name="bank_tujuan"]');
+
+        function toggleMetodePembayaran() {
+            const val = selectMetode.value;
+            panelBank.classList.toggle('d-none', val !== 'Transfer Bank');
+            panelQris.classList.toggle('d-none', val !== 'E-Wallet / QRIS');
+            panelCod.classList.toggle('d-none', val !== 'COD');
+        }
+
+        function updateDetailBank() {
+            const checked = document.querySelector('input[name="bank_tujuan"]:checked');
+            if (!checked) return;
+
+            const logoEl = document.getElementById('detailBankLogo');
+            logoEl.dataset.err = '';
+            logoEl.src = checked.dataset.logo;
+            logoEl.onerror = function () {
+                if (!this.dataset.err) {
+                    this.dataset.err = '1';
+                    this.src = checked.dataset.fallback;
+                }
+            };
+
+            document.getElementById('detailBankNama').textContent  = checked.dataset.nama;
+            document.getElementById('detailBankNorek').textContent = checked.dataset.norek;
+            document.getElementById('detailBankAn').textContent    = checked.dataset.an;
+        }
+
+        function salinRekening() {
+            const norek = document.getElementById('detailBankNorek').textContent.replace(/[^0-9]/g, '');
+            const btn   = document.getElementById('btnCopyRek');
+            navigator.clipboard.writeText(norek).then(() => {
+                btn.innerHTML = '<i class="bi bi-check2 me-1"></i>Tersalin!';
+                btn.classList.replace('btn-outline-success', 'btn-success');
+                setTimeout(() => {
+                    btn.innerHTML = '<i class="bi bi-clipboard me-1"></i>Salin No. Rek';
+                    btn.classList.replace('btn-success', 'btn-outline-success');
+                }, 1800);
+            });
+        }
+
+        selectMetode.addEventListener('change', toggleMetodePembayaran);
+        bankRadios.forEach(r => r.addEventListener('change', updateDetailBank));
+
+        // Inisialisasi saat halaman pertama kali dibuka
+        toggleMetodePembayaran();
+        updateDetailBank();
+    </script>
 </body>
 </html>
