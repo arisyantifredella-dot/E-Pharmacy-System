@@ -10,6 +10,7 @@
     --text-muted: #64748b;
     --card-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
     --card-hover-shadow: 0 12px 30px rgba(21, 128, 61, 0.14);
+    --hero-bg-image: url("../background.jpg");
 }
 
 * {
@@ -98,18 +99,28 @@ body {
     box-shadow: 0 0 0 0.2rem rgba(21, 128, 61, 0.15);
 }
 
-/* Hero Landing Page */
+/* Hero Landing Page + Foto Pharmacy Lebih Terlihat */
 .hero-section {
-    background: linear-gradient(135deg, #14532d 0%, #15803d 55%, #16a34a 100%);
+    background:
+        linear-gradient(95deg, rgba(20, 83, 45, 0.82) 0%, rgba(21, 128, 61, 0.62) 52%, rgba(20, 83, 45, 0.52) 100%),
+        var(--hero-bg-image);
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
     color: #ffffff;
     padding: 90px 0 80px;
     position: relative;
     overflow: hidden;
 }
 
+.hero-section > * {
+    position: relative;
+    z-index: 2;
+}
+
 .hero-badge {
-    background: rgba(255, 255, 255, 0.16);
-    border: 1px solid rgba(255, 255, 255, 0.28);
+    background: rgba(255, 255, 255, 0.18);
+    border: 1px solid rgba(255, 255, 255, 0.32);
     color: #ffffff;
     padding: 6px 14px;
     border-radius: 50px;
@@ -119,9 +130,9 @@ body {
 }
 
 .hero-glass-card {
-    background: rgba(255, 255, 255, 0.12);
+    background: rgba(20, 83, 45, 0.45);
     backdrop-filter: blur(10px);
-    border: 1px solid rgba(255, 255, 255, 0.22);
+    border: 1px solid rgba(255, 255, 255, 0.26);
     border-radius: 18px;
     padding: 28px;
 }
@@ -172,7 +183,11 @@ body {
 }
 
 .login-banner {
-    background: linear-gradient(145deg, #14532d 0%, #15803d 65%, #16a34a 100%);
+    background:
+        linear-gradient(145deg, rgba(20, 83, 45, 0.80) 0%, rgba(21, 128, 61, 0.65) 65%, rgba(22, 163, 74, 0.68) 100%),
+        var(--hero-bg-image);
+    background-size: cover;
+    background-position: center;
     color: #ffffff;
     padding: 3rem 2.5rem;
     display: flex;
@@ -181,8 +196,8 @@ body {
 }
 
 .login-feature-item {
-    background: rgba(255, 255, 255, 0.12);
-    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.22);
     border-radius: 12px;
     padding: 0.75rem 1rem;
     font-size: 0.86rem;
@@ -190,7 +205,11 @@ body {
 
 /* Katalog Obat Pelanggan */
 .catalog-banner {
-    background: linear-gradient(135deg, #14532d 0%, #15803d 100%);
+    background:
+        linear-gradient(135deg, rgba(20, 83, 45, 0.80) 0%, rgba(21, 128, 61, 0.66) 100%),
+        var(--hero-bg-image);
+    background-size: cover;
+    background-position: center;
     border-radius: 18px;
     color: #ffffff;
     padding: 2rem;
@@ -203,12 +222,23 @@ body {
 }
 
 .medicine-thumb {
-    height: 120px;
+    height: 150px;
     background: linear-gradient(135deg, #dcfce7 0%, #f0fdf4 100%);
     display: flex;
     align-items: center;
     justify-content: center;
     position: relative;
+    padding: 12px;
+    overflow: hidden;
+}
+
+.medicine-thumb img {
+    max-height: 100%;
+    max-width: 100%;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    border-radius: 8px;
 }
 
 .medicine-thumb i {
@@ -221,13 +251,15 @@ body {
     position: absolute;
     top: 12px;
     right: 12px;
+    z-index: 2;
 }
 
 .medicine-code-top {
     position: absolute;
     top: 12px;
     left: 12px;
-    background: rgba(255, 255, 255, 0.9);
+    z-index: 2;
+    background: rgba(255, 255, 255, 0.92);
     color: var(--primary-dark);
     font-size: 0.72rem;
     font-weight: 700;

@@ -7,7 +7,7 @@ if (!isset($_SESSION['id_user']) || strtolower($_SESSION['nama_role']) !== 'pela
     exit;
 }
 
-// Deteksi kolom foreign key kategori di tabel medicines secara otomatis
+// Deteksi kolom foreign key kategori dan kolom foto di tabel medicines secara otomatis
 $med_cols = [];
 $col_res = mysqli_query($conn, "SHOW COLUMNS FROM medicines");
 while ($c = mysqli_fetch_assoc($col_res)) {
@@ -16,6 +16,7 @@ while ($c = mysqli_fetch_assoc($col_res)) {
 
 $kat_fk = isset($med_cols['id_kategori']) ? 'id_kategori' : (isset($med_cols['category_id']) ? 'category_id' : '');
 $punya_deskripsi = isset($med_cols['deskripsi']);
+$foto_col = isset($med_cols['gambar']) ? 'gambar' : (isset($med_cols['foto']) ? 'foto' : (isset($med_cols['gambar_obat']) ? 'gambar_obat' : ''));
 
 // Ambil daftar kategori
 $categories = [];
@@ -174,6 +175,11 @@ $total_keranjang = !empty($_SESSION['keranjang']) ? array_sum($_SESSION['keranja
                     $id_obat = (int)$obat['id_obat'];
                     $stok = $stok_map[$id_obat] ?? null;
                     $wajib_resep = !empty($obat['perlu_resep']);
+                    $nama_file_foto = ($foto_col !== '' && !empty($obat[$foto_col])) ? trim($obat[$foto_col]) : '';
+                    $path_foto = '';
+                    if ($nama_file_foto !== '') {
+                        $path_foto = (strpos($nama_file_foto, '/') !== false) ? '../' . ltrim($nama_file_foto, '/') : '../uploads/' . $nama_file_foto;
+                    }
                 ?>
                 <div class="col-sm-6 col-md-4 col-lg-3">
                     <div class="card border-0 h-100 medicine-card d-flex flex-column">
@@ -190,7 +196,11 @@ $total_keranjang = !empty($_SESSION['keranjang']) ? array_sum($_SESSION['keranja
                                 <?php endif; ?>
                             </span>
 
-                            <i class="bi <?php echo $wajib_resep ? 'bi-prescription2' : 'bi-capsule'; ?>"></i>
+                            <?php if ($path_foto !== ''): ?>
+                                <img src="<?php echo htmlspecialchars($path_foto); ?>" alt="<?php echo htmlspecialchars($obat['nama_obat']); ?>">
+                            <?php else: ?>
+                                <i class="bi <?php echo $wajib_resep ? 'bi-prescription2' : 'bi-capsule'; ?>"></i>
+                            <?php endif; ?>
                         </div>
 
                         <div class="card-body d-flex flex-column">
