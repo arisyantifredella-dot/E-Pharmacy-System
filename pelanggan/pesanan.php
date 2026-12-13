@@ -2,11 +2,11 @@
 require_once 'guest_session.php';
 require_once '../config/database.php';
 
-// Tombol untuk simulasi ganti pelanggan di perangkat yang sama
-if (isset($_GET['reset_sesi'])) {
+// Konfirmasi pesanan: bersihkan riwayat di browser ini lalu arahkan keluar ke halaman Katalog
+if (isset($_GET['konfirmasi']) || isset($_GET['reset_sesi'])) {
     unset($_SESSION['riwayat_pesanan_saya']);
     setcookie('epharmacy_orders', '', time() - 3600, '/');
-    header("Location: pesanan.php");
+    header("Location: index.php");
     exit;
 }
 
@@ -84,7 +84,7 @@ if ($is_tracking) {
     }
 
     if (empty($where_parts)) {
-        $lacak_error = 'Masukkan Kode Pesanan yang valid (contoh: ORD-0004) atau Nomor HP lengkap (minimal 9 digit).';
+        $lacak_error = 'Masukkan Kode Pesanan yang valid (contoh: ORD-0006) atau Nomor HP lengkap (minimal 9 digit).';
     } else {
         $sql_orders = "SELECT * FROM orders WHERE " . implode(' OR ', $where_parts) . " ORDER BY `$pk_order` DESC";
         $res_orders = mysqli_query($conn, $sql_orders);
@@ -141,20 +141,11 @@ $sukses_id = isset($_GET['sukses']) ? (int)$_GET['sukses'] : 0;
 
     <div class="container py-4" style="max-width: 920px;">
         <div class="card border-0 shadow-sm p-4 mb-4">
-            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-                <div>
-                    <h4 class="fw-bold text-success mb-1"><i class="bi bi-receipt-cutoff me-2"></i>Pesanan Saya</h4>
-                    <p class="text-muted small mb-0">
-                        Demi privasi, halaman ini hanya menampilkan pesanan dari perangkat ini. Gunakan form di bawah untuk melacak pesanan lain.
-                    </p>
-                </div>
-                <?php if (!empty($my_order_ids) && !$is_tracking): ?>
-                    <a href="pesanan.php?reset_sesi=1"
-                       class="btn btn-outline-secondary btn-sm"
-                       onclick="return confirm('Bersihkan riwayat pesanan dari tampilan browser ini? (Data di sistem apotek tetap aman dan bisa dilacak ulang dengan Kode Pesanan / No. HP)')">
-                        <i class="bi bi-person-plus me-1"></i> Sesi Pembeli Baru
-                    </a>
-                <?php endif; ?>
+            <div class="mb-3">
+                <h4 class="fw-bold text-success mb-1"><i class="bi bi-receipt-cutoff me-2"></i>Pesanan Saya</h4>
+                <p class="text-muted small mb-0">
+                    Demi privasi, pesanan yang sudah dikonfirmasi tidak disimpan di halaman ini. Gunakan kolom di bawah untuk melacak pesanan Anda kapan saja.
+                </p>
             </div>
 
             <form method="GET" class="row g-2">
@@ -164,7 +155,7 @@ $sukses_id = isset($_GET['sukses']) ? (int)$_GET['sukses'] : 0;
                         <input type="text"
                                name="lacak"
                                class="form-control"
-                               placeholder="Lacak dengan Kode Pesanan (contoh: ORD-0004) atau No. HP..."
+                               placeholder="Lacak dengan Kode Pesanan (contoh: ORD-0006) atau No. HP..."
                                value="<?php echo htmlspecialchars($lacak); ?>">
                     </div>
                 </div>
@@ -187,9 +178,9 @@ $sukses_id = isset($_GET['sukses']) ? (int)$_GET['sukses'] : 0;
             <div class="alert alert-success alert-dismissible fade show d-flex align-items-center gap-2 shadow-sm" role="alert">
                 <i class="bi bi-check-circle-fill fs-5"></i>
                 <div>
-                    <strong>Pesanan berhasil dibuat!</strong> Simpan Kode Pesanan
-                    <strong>ORD-<?php echo str_pad($sukses_id, 4, '0', STR_PAD_LEFT); ?></strong>
-                    untuk melacak status verifikasi dan pengiriman Anda kapan saja.
+                    <strong>Pesanan berhasil dibuat!</strong> Catat Kode Pesanan
+                    <strong>ORD-<?php echo str_pad($sukses_id, 4, '0', STR_PAD_LEFT); ?></strong>,
+                    lalu klik <strong>Konfirmasi Pesanan</strong> di bawah untuk menyelesaikan sesi.
                 </div>
                 <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
             </div>
@@ -197,15 +188,15 @@ $sukses_id = isset($_GET['sukses']) ? (int)$_GET['sukses'] : 0;
 
         <?php if (empty($orders)): ?>
             <div class="card border-0 shadow-sm p-5 text-center">
-                <i class="bi bi-bag-x text-muted" style="font-size: 3rem;"></i>
+                <i class="bi bi-bag-check text-muted" style="font-size: 3rem;"></i>
                 <h5 class="fw-bold mt-3">
-                    <?php echo $is_tracking ? 'Pesanan Tidak Ditemukan' : 'Belum Ada Pesanan di Perangkat Ini'; ?>
+                    <?php echo $is_tracking ? 'Pesanan Tidak Ditemukan' : 'Halaman Pesanan Bersih'; ?>
                 </h5>
                 <p class="text-muted small mb-4">
                     <?php if ($is_tracking): ?>
-                        Pastikan Kode Pesanan (misalnya <strong>ORD-0004</strong>) atau Nomor HP yang Anda masukkan sudah sesuai dengan data saat checkout.
+                        Pastikan Kode Pesanan (misalnya <strong>ORD-0006</strong>) atau Nomor HP yang Anda masukkan sudah sesuai dengan data saat checkout.
                     <?php else: ?>
-                        Riwayat pesanan Anda akan otomatis muncul di sini setelah melakukan checkout, atau masukkan Kode Pesanan / No. HP di kolom pencarian di atas.
+                        Masukkan <strong>Kode Pesanan</strong> atau <strong>No. HP</strong> pada kolom pencarian di atas untuk melacak riwayat pesanan Anda, atau mulai belanja obat baru.
                     <?php endif; ?>
                 </p>
                 <div>
@@ -223,16 +214,16 @@ $sukses_id = isset($_GET['sukses']) ? (int)$_GET['sukses'] : 0;
 
             <?php foreach ($orders as $ord): ?>
                 <?php
-                    $oid        = (int)$ord[$pk_order];
+                    $oid         = (int)$ord[$pk_order];
                     $kode_tampil = ($col_kode !== '' && !empty($ord[$col_kode]))
                         ? $ord[$col_kode]
                         : 'ORD-' . str_pad($oid, 4, '0', STR_PAD_LEFT);
-                    $tgl_raw    = ($col_tgl !== '' && !empty($ord[$col_tgl])) ? $ord[$col_tgl] : '';
-                    $tgl_tampil = $tgl_raw !== '' ? date('d M Y, H:i', strtotime($tgl_raw)) . ' WIB' : '-';
-                    $status_val = ($col_status !== '' && !empty($ord[$col_status])) ? $ord[$col_status] : 'Menunggu';
-                    $total_val  = (float)($ord[$col_total] ?? 0);
-                    $alamat_val = ($col_alamat !== '' && !empty($ord[$col_alamat])) ? $ord[$col_alamat] : '-';
-                    $metode_val = ($col_metode !== '' && !empty($ord[$col_metode])) ? $ord[$col_metode] : '';
+                    $tgl_raw     = ($col_tgl !== '' && !empty($ord[$col_tgl])) ? $ord[$col_tgl] : '';
+                    $tgl_tampil  = $tgl_raw !== '' ? date('d M Y, H:i', strtotime($tgl_raw)) . ' WIB' : '-';
+                    $status_val  = ($col_status !== '' && !empty($ord[$col_status])) ? $ord[$col_status] : 'Menunggu';
+                    $total_val   = (float)($ord[$col_total] ?? 0);
+                    $alamat_val  = ($col_alamat !== '' && !empty($ord[$col_alamat])) ? $ord[$col_alamat] : '-';
+                    $metode_val  = ($col_metode !== '' && !empty($ord[$col_metode])) ? $ord[$col_metode] : '';
 
                     $det_items = [];
                     if ($detail_table !== '') {
@@ -294,6 +285,19 @@ $sukses_id = isset($_GET['sukses']) ? (int)$_GET['sukses'] : 0;
                             <div class="fs-5 fw-bold text-success">Rp <?php echo number_format($total_val, 0, ',', '.'); ?></div>
                         </div>
                     </div>
+
+                    <?php if (!$is_tracking): ?>
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pt-3 mt-3 border-top">
+                            <small class="text-muted">
+                                <i class="bi bi-info-circle me-1"></i>Catat kode <strong><?php echo htmlspecialchars($kode_tampil); ?></strong> atau No. HP sebelum keluar agar bisa melacak pesanan nanti.
+                            </small>
+                            <a href="pesanan.php?konfirmasi=1"
+                               class="btn btn-success fw-semibold px-4"
+                               onclick="return confirm('Konfirmasi pesanan <?php echo htmlspecialchars(addslashes($kode_tampil)); ?>?\n\nPastikan Anda sudah mencatat Kode Pesanan atau No. HP untuk melacak status pesanan nanti.')">
+                                <i class="bi bi-check2-circle me-1"></i> Konfirmasi Pesanan
+                            </a>
+                        </div>
+                    <?php endif; ?>
                 </div>
             <?php endforeach; ?>
         <?php endif; ?>
