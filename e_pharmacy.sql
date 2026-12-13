@@ -155,7 +155,6 @@ CREATE TABLE `medicine_batches` (
 
 LOCK TABLES `medicine_batches` WRITE;
 /*!40000 ALTER TABLE `medicine_batches` DISABLE KEYS */;
-INSERT INTO `medicine_batches` VALUES (1,1,1,'BTH 001',100,'2026-11-30','2031-11-30',15000.00);
 /*!40000 ALTER TABLE `medicine_batches` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -245,7 +244,7 @@ CREATE TABLE `order_details` (
   KEY `id_obat` (`id_obat`),
   CONSTRAINT `order_details_ibfk_1` FOREIGN KEY (`id_pesanan`) REFERENCES `orders` (`id_pesanan`) ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT `order_details_ibfk_2` FOREIGN KEY (`id_obat`) REFERENCES `medicines` (`id_obat`) ON UPDATE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -254,7 +253,7 @@ CREATE TABLE `order_details` (
 
 LOCK TABLES `order_details` WRITE;
 /*!40000 ALTER TABLE `order_details` DISABLE KEYS */;
-INSERT INTO `order_details` VALUES (1,1,1,3,5000.00,15000.00),(2,2,3,1,25000.00,25000.00);
+INSERT INTO `order_details` VALUES (1,1,1,3,5000.00,15000.00),(2,2,3,1,25000.00,25000.00),(3,3,1,5,5000.00,25000.00),(4,3,2,1,15000.00,15000.00),(5,4,1,4,5000.00,20000.00),(6,4,2,1,15000.00,15000.00),(7,5,1,3,5000.00,15000.00);
 /*!40000 ALTER TABLE `order_details` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -274,10 +273,11 @@ CREATE TABLE `orders` (
   `catatan_pesanan` text DEFAULT NULL,
   `status_pesanan` enum('Menunggu Pembayaran','Menunggu Verifikasi Resep','Diproses','Dikirim','Selesai','Dibatalkan') DEFAULT 'Menunggu Pembayaran',
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `metode_pembayaran` varchar(100) DEFAULT NULL,
   PRIMARY KEY (`id_pesanan`),
   KEY `id_user` (`id_user`),
   CONSTRAINT `orders_ibfk_1` FOREIGN KEY (`id_user`) REFERENCES `users` (`id_user`) ON UPDATE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -286,7 +286,7 @@ CREATE TABLE `orders` (
 
 LOCK TABLES `orders` WRITE;
 /*!40000 ALTER TABLE `orders` DISABLE KEYS */;
-INSERT INTO `orders` VALUES (1,7,'2026-12-11 17:32:47',15000.00,'Nanggalo','rumah biru dekat mesjid al ikhlas','Diproses','2026-12-11 17:32:47'),(2,9,'2026-12-12 08:57:52',25000.00,'nanggalo','rumah biru dekat mesjid al ikhlas','Diproses','2026-12-12 08:57:52');
+INSERT INTO `orders` VALUES (1,7,'2026-12-11 17:32:47',15000.00,'Nanggalo','rumah biru dekat mesjid al ikhlas','Diproses','2026-12-11 17:32:47','Transfer Bank'),(2,9,'2026-12-12 08:57:52',25000.00,'nanggalo','rumah biru dekat mesjid al ikhlas','Diproses','2026-12-12 08:57:52','Transfer Bank'),(3,3,'2026-12-12 11:41:06',40000.00,'ZAHRA ISLAMI PUTRI (08216093561) - jorong koto panjang',NULL,'Selesai','2026-12-12 17:41:06','Transfer Bank'),(4,3,'2026-12-13 02:01:42',35000.00,'Nichola afrinando (089531590078) - jl lubuk bayu nomor 2,nanggalo,padang',NULL,'Selesai','2026-12-13 08:01:42','Transfer Bank'),(5,3,'2026-12-13 08:14:57',15000.00,'Nichola afrinando (089531590078) - lubay,padang',NULL,'Menunggu Pembayaran','2026-12-13 08:14:57','Transfer Bank');
 /*!40000 ALTER TABLE `orders` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -350,7 +350,7 @@ CREATE TABLE `prescriptions` (
 
 LOCK TABLES `prescriptions` WRITE;
 /*!40000 ALTER TABLE `prescriptions` DISABLE KEYS */;
-INSERT INTO `prescriptions` VALUES (1,2,2,'resep_9_1797065872.pdf','2026-12-12 08:57:52','Disetujui','','2026-12-12 16:30:29');
+INSERT INTO `prescriptions` VALUES (1,2,2,'resep_9_1797065872.pdf','2026-12-12 08:57:52','Disetujui','','2026-12-13 14:58:14');
 /*!40000 ALTER TABLE `prescriptions` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -523,7 +523,7 @@ CREATE TABLE `users` (
   UNIQUE KEY `email` (`email`),
   KEY `fk_users_roles` (`id_role`),
   CONSTRAINT `fk_users_roles` FOREIGN KEY (`id_role`) REFERENCES `roles` (`id_role`) ON UPDATE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -532,7 +532,7 @@ CREATE TABLE `users` (
 
 LOCK TABLES `users` WRITE;
 /*!40000 ALTER TABLE `users` DISABLE KEYS */;
-INSERT INTO `users` VALUES (1,1,'Admin E-Pharmacy','admin@gmail.com','$2y$10$R0cbV7pj5R0bfbhCv.Hmhe5v8EgNEUOVPLhgSgdabOdDj8dW2payC','081234567890','Apotek E-Pharmacy',NULL,'Aktif','2026-12-12 09:25:08','2026-12-12 09:25:08'),(2,2,'Apoteker E-Pharmacy','apoteker@gmail.com','$2y$10$K6gfsWTvuHwF0Zl4cGAg2egEatflYShbxXtJwAXrghOdV.1p1aRj6','081234567890','Apotek E-Pharmacy',NULL,'Aktif','2026-12-12 09:25:08','2026-12-12 09:25:08');
+INSERT INTO `users` VALUES (1,1,'Admin E-Pharmacy','admin@gmail.com','$2y$10$R0cbV7pj5R0bfbhCv.Hmhe5v8EgNEUOVPLhgSgdabOdDj8dW2payC','081234567890','Apotek E-Pharmacy',NULL,'Aktif','2026-12-12 09:25:08','2026-12-12 09:25:08'),(2,2,'Apoteker E-Pharmacy','apoteker@gmail.com','$2y$10$K6gfsWTvuHwF0Zl4cGAg2egEatflYShbxXtJwAXrghOdV.1p1aRj6','081234567890','Apotek E-Pharmacy',NULL,'Aktif','2026-12-12 09:25:08','2026-12-12 09:25:08'),(3,3,'Pelanggan Umum','guest@epharmacy.com','$2y$10$wTkLpyeQ2.LLetpQCKzkcOkNXR8rNdzjO26tePWmvd6E.ic66SxMG','-','-',NULL,'Aktif','2026-12-12 09:36:58','2026-12-12 09:36:58');
 /*!40000 ALTER TABLE `users` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
@@ -545,4 +545,4 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-12-12 16:32:04
+-- Dump completed on 2026-12-13 15:20:14

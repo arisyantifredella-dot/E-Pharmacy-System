@@ -2,87 +2,119 @@
 require_once 'guest_session.php';
 require_once '../config/database.php';
 
-$id_user = (int)($_SESSION['id_user'] ?? 1);
-$sukses_id = (int)($_GET['sukses'] ?? 0);
+// Tombol untuk simulasi ganti pelanggan di perangkat yang sama
+if (isset($_GET['reset_sesi'])) {
+    unset($_SESSION['riwayat_pesanan_saya']);
+    setcookie('epharmacy_orders', '', time() - 3600, '/');
+    header("Location: pesanan.php");
+    exit;
+}
 
-// Deteksi kolom tabel orders secara otomatis
+// Deteksi struktur kolom tabel orders
 $order_cols = [];
-$pk_col = 'id_order';
-$col_res = mysqli_query($conn, "SHOW COLUMNS FROM orders");
-if ($col_res) {
-    $first = '';
-    while ($c = mysqli_fetch_assoc($col_res)) {
+$pk_order   = 'id_order';
+$res_cols   = mysqli_query($conn, "SHOW COLUMNS FROM orders");
+if ($res_cols) {
+    while ($c = mysqli_fetch_assoc($res_cols)) {
         $order_cols[$c['Field']] = true;
-        if ($first === '') $first = $c['Field'];
-        if ($c['Key'] === 'PRI') $pk_col = $c['Field'];
-    }
-    if (!isset($order_cols[$pk_col])) $pk_col = $first;
-}
-
-$user_col = isset($order_cols['id_user']) ? 'id_user' : (isset($order_cols['id_pelanggan']) ? 'id_pelanggan' : 'user_id');
-$tgl_col  = isset($order_cols['tanggal_pesan']) ? 'tanggal_pesan' : (isset($order_cols['tanggal_pesanan']) ? 'tanggal_pesanan' : (isset($order_cols['created_at']) ? 'created_at' : ''));
-$tot_col  = isset($order_cols['total_harga']) ? 'total_harga' : (isset($order_cols['total_bayar']) ? 'total_bayar' : 'total');
-$stat_col = isset($order_cols['status_pesanan']) ? 'status_pesanan' : 'status';
-$kode_col = isset($order_cols['kode_pesanan']) ? 'kode_pesanan' : (isset($order_cols['no_pesanan']) ? 'no_pesanan' : '');
-$alm_col  = isset($order_cols['alamat_pengiriman']) ? 'alamat_pengiriman' : (isset($order_cols['alamat']) ? 'alamat' : '');
-$mtd_col  = isset($order_cols['metode_pembayaran']) ? 'metode_pembayaran' : '';
-
-// Ambil daftar pesanan milik pelanggan ini
-$orders = [];
-$res_ord = mysqli_query($conn, "SELECT * FROM orders WHERE `$user_col` = $id_user ORDER BY `$pk_col` DESC");
-if ($res_ord) {
-    while ($o = mysqli_fetch_assoc($res_ord)) {
-        $orders[] = $o;
-    }
-}
-
-// Deteksi tabel detail item pesanan
-$detail_table = '';
-foreach (['order_items', 'order_details', 'detail_pesanan', 'order_detail'] as $tbl) {
-    $chk = mysqli_query($conn, "SHOW TABLES LIKE '$tbl'");
-    if ($chk && mysqli_num_rows($chk) > 0) {
-        $detail_table = $tbl;
-        break;
-    }
-}
-
-$items_by_order = [];
-if ($detail_table !== '' && !empty($orders)) {
-    $d_cols = [];
-    $d_res = mysqli_query($conn, "SHOW COLUMNS FROM `$detail_table`");
-    while ($c = mysqli_fetch_assoc($d_res)) {
-        $d_cols[$c['Field']] = true;
-    }
-    $fk_ord = isset($d_cols['id_order']) ? 'id_order' : (isset($d_cols['id_pesanan']) ? 'id_pesanan' : 'order_id');
-    $qty_col = isset($d_cols['jumlah']) ? 'jumlah' : 'qty';
-    $hrg_col = isset($d_cols['harga_satuan']) ? 'harga_satuan' : 'harga';
-
-    $order_ids = implode(',', array_map(fn($o) => (int)$o[$pk_col], $orders));
-    $sql_it = "SELECT d.*, m.nama_obat 
-               FROM `$detail_table` d 
-               LEFT JOIN medicines m ON d.id_obat = m.id_obat 
-               WHERE d.`$fk_ord` IN ($order_ids)";
-    $res_it = mysqli_query($conn, $sql_it);
-    if ($res_it) {
-        while ($it = mysqli_fetch_assoc($res_it)) {
-            $oid = (int)$it[$fk_ord];
-            $items_by_order[$oid][] = [
-                'nama_obat' => $it['nama_obat'] ?? 'Obat #' . $it['id_obat'],
-                'qty'       => (int)($it[$qty_col] ?? 1),
-                'harga'     => (float)($it[$hrg_col] ?? 0)
-            ];
+        if ($c['Key'] === 'PRI') {
+            $pk_order = $c['Field'];
         }
     }
 }
 
-function warnaBadgeStatus($status) {
-    $s = strtolower($status);
-    if (str_contains($s, 'selesai') || str_contains($s, 'diterima') || str_contains($s, 'disetujui')) return 'bg-success';
-    if (str_contains($s, 'kirim')) return 'bg-primary';
-    if (str_contains($s, 'proses')) return 'bg-info text-dark';
-    if (str_contains($s, 'batal') || str_contains($s, 'tolak')) return 'bg-danger';
+$col_kode   = isset($order_cols['kode_pesanan']) ? 'kode_pesanan' : (isset($order_cols['no_pesanan']) ? 'no_pesanan' : '');
+$col_tgl    = isset($order_cols['tanggal_pesan']) ? 'tanggal_pesan' : (isset($order_cols['tanggal_pesanan']) ? 'tanggal_pesanan' : (isset($order_cols['created_at']) ? 'created_at' : ''));
+$col_total  = isset($order_cols['total_harga']) ? 'total_harga' : (isset($order_cols['total_bayar']) ? 'total_bayar' : 'total');
+$col_alamat = isset($order_cols['alamat_pengiriman']) ? 'alamat_pengiriman' : (isset($order_cols['alamat']) ? 'alamat' : '');
+$col_metode = isset($order_cols['metode_pembayaran']) ? 'metode_pembayaran' : (isset($order_cols['metode_bayar']) ? 'metode_bayar' : '');
+$col_status = isset($order_cols['status_pesanan']) ? 'status_pesanan' : (isset($order_cols['status']) ? 'status' : '');
+
+// Deteksi tabel detail pesanan
+$detail_table = '';
+$det_cols     = [];
+foreach (['order_details', 'order_items', 'detail_pesanan', 'order_detail'] as $tbl) {
+    $chk = mysqli_query($conn, "SHOW TABLES LIKE '$tbl'");
+    if ($chk && mysqli_num_rows($chk) > 0) {
+        $detail_table = $tbl;
+        $d_res = mysqli_query($conn, "SHOW COLUMNS FROM `$tbl`");
+        while ($dc = mysqli_fetch_assoc($d_res)) {
+            $det_cols[$dc['Field']] = true;
+        }
+        break;
+    }
+}
+$det_fk_order = isset($det_cols['id_order']) ? 'id_order' : (isset($det_cols['id_pesanan']) ? 'id_pesanan' : 'order_id');
+$det_fk_obat  = isset($det_cols['id_obat']) ? 'id_obat' : 'medicine_id';
+$det_col_qty  = isset($det_cols['jumlah']) ? 'jumlah' : (isset($det_cols['qty']) ? 'qty' : 'kuantitas');
+$det_col_sub  = isset($det_cols['subtotal']) ? 'subtotal' : (isset($det_cols['sub_total']) ? 'sub_total' : '');
+$det_col_hrg  = isset($det_cols['harga_satuan']) ? 'harga_satuan' : (isset($det_cols['harga']) ? 'harga' : 'price');
+
+// Kumpulkan ID pesanan milik browser ini saja (Cookie + Session)
+$my_order_ids = [];
+if (!empty($_COOKIE['epharmacy_orders'])) {
+    $my_order_ids = array_merge($my_order_ids, array_map('intval', explode(',', $_COOKIE['epharmacy_orders'])));
+}
+if (!empty($_SESSION['riwayat_pesanan_saya'])) {
+    $my_order_ids = array_merge($my_order_ids, array_map('intval', $_SESSION['riwayat_pesanan_saya']));
+}
+$my_order_ids = array_values(array_unique(array_filter($my_order_ids)));
+
+// Mode Lacak Pesanan (menggunakan Kode Pesanan atau No. HP lengkap)
+$lacak       = trim($_GET['lacak'] ?? '');
+$lacak_error = '';
+$is_tracking = ($lacak !== '');
+$orders      = [];
+
+if ($is_tracking) {
+    $where_parts = [];
+    $digits_only = preg_replace('/[^0-9]/', '', $lacak);
+
+    if (preg_match('/^ORD-0*(\d+)$/i', $lacak, $m)) {
+        $id_cari = (int)$m[1];
+        $where_parts[] = "`$pk_order` = $id_cari";
+    }
+    if ($col_kode !== '' && strlen($lacak) >= 4) {
+        $esc_kode = mysqli_real_escape_string($conn, $lacak);
+        $where_parts[] = "`$col_kode` = '$esc_kode'";
+    }
+    if ($col_alamat !== '' && strlen($digits_only) >= 9) {
+        $esc_hp = mysqli_real_escape_string($conn, $digits_only);
+        $where_parts[] = "`$col_alamat` LIKE '%$esc_hp%'";
+    }
+
+    if (empty($where_parts)) {
+        $lacak_error = 'Masukkan Kode Pesanan yang valid (contoh: ORD-0004) atau Nomor HP lengkap (minimal 9 digit).';
+    } else {
+        $sql_orders = "SELECT * FROM orders WHERE " . implode(' OR ', $where_parts) . " ORDER BY `$pk_order` DESC";
+        $res_orders = mysqli_query($conn, $sql_orders);
+        if ($res_orders) {
+            while ($row = mysqli_fetch_assoc($res_orders)) {
+                $orders[] = $row;
+            }
+        }
+    }
+} elseif (!empty($my_order_ids)) {
+    $in_clause  = implode(',', $my_order_ids);
+    $sql_orders = "SELECT * FROM orders WHERE `$pk_order` IN ($in_clause) ORDER BY `$pk_order` DESC";
+    $res_orders = mysqli_query($conn, $sql_orders);
+    if ($res_orders) {
+        while ($row = mysqli_fetch_assoc($res_orders)) {
+            $orders[] = $row;
+        }
+    }
+}
+
+function badgeStatus($status) {
+    $s = strtolower(trim((string)$status));
+    if (strpos($s, 'selesai') !== false) return 'bg-success';
+    if (strpos($s, 'kirim') !== false)   return 'bg-info text-dark';
+    if (strpos($s, 'proses') !== false)  return 'bg-primary';
+    if (strpos($s, 'batal') !== false || strpos($s, 'tolak') !== false) return 'bg-danger';
     return 'bg-warning text-dark';
 }
+
+$sukses_id = isset($_GET['sukses']) ? (int)$_GET['sukses'] : 0;
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -94,94 +126,179 @@ function warnaBadgeStatus($status) {
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <link href="../assets/css/style.css" rel="stylesheet">
 </head>
-<body>
-    <nav class="navbar navbar-dark bg-success px-4 sticky-top">
+<body class="bg-light">
+    <nav class="navbar navbar-dark bg-success px-4 sticky-top shadow-sm">
         <a class="navbar-brand fw-bold d-flex align-items-center gap-2" href="index.php">
             <i class="bi bi-capsule-pill"></i> E-Pharmacy
         </a>
         <div class="d-flex gap-2 align-items-center flex-wrap">
             <a href="index.php" class="btn btn-outline-light btn-sm">Katalog</a>
             <a href="keranjang.php" class="btn btn-outline-light btn-sm">Keranjang</a>
-            <a href="pesanan.php" class="btn btn-light btn-sm fw-semibold text-success">Pesanan Saya</a>
+            <a href="pesanan.php" class="btn btn-light text-success fw-semibold btn-sm">Pesanan Saya</a>
             <a href="../index.html" class="btn btn-outline-light btn-sm">Beranda</a>
         </div>
     </nav>
 
-    <div class="container py-4">
-        <div class="d-flex justify-content-between align-items-center mb-4">
-            <h4 class="fw-bold text-success mb-0"><i class="bi bi-receipt-cutoff me-2"></i>Riwayat Pesanan Saya</h4>
-            <a href="index.php" class="btn btn-success btn-sm"><i class="bi bi-plus-circle me-1"></i> Belanja Lagi</a>
+    <div class="container py-4" style="max-width: 920px;">
+        <div class="card border-0 shadow-sm p-4 mb-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <div>
+                    <h4 class="fw-bold text-success mb-1"><i class="bi bi-receipt-cutoff me-2"></i>Pesanan Saya</h4>
+                    <p class="text-muted small mb-0">
+                        Demi privasi, halaman ini hanya menampilkan pesanan dari perangkat ini. Gunakan form di bawah untuk melacak pesanan lain.
+                    </p>
+                </div>
+                <?php if (!empty($my_order_ids) && !$is_tracking): ?>
+                    <a href="pesanan.php?reset_sesi=1"
+                       class="btn btn-outline-secondary btn-sm"
+                       onclick="return confirm('Bersihkan riwayat pesanan dari tampilan browser ini? (Data di sistem apotek tetap aman dan bisa dilacak ulang dengan Kode Pesanan / No. HP)')">
+                        <i class="bi bi-person-plus me-1"></i> Sesi Pembeli Baru
+                    </a>
+                <?php endif; ?>
+            </div>
+
+            <form method="GET" class="row g-2">
+                <div class="col-md-9">
+                    <div class="input-group">
+                        <span class="input-group-text bg-white text-success"><i class="bi bi-search"></i></span>
+                        <input type="text"
+                               name="lacak"
+                               class="form-control"
+                               placeholder="Lacak dengan Kode Pesanan (contoh: ORD-0004) atau No. HP..."
+                               value="<?php echo htmlspecialchars($lacak); ?>">
+                    </div>
+                </div>
+                <div class="col-md-3 d-flex gap-2">
+                    <button type="submit" class="btn btn-success flex-grow-1 fw-semibold">Lacak</button>
+                    <?php if ($is_tracking): ?>
+                        <a href="pesanan.php" class="btn btn-outline-secondary">Reset</a>
+                    <?php endif; ?>
+                </div>
+            </form>
+
+            <?php if ($lacak_error !== ''): ?>
+                <div class="alert alert-warning py-2 small mt-3 mb-0">
+                    <i class="bi bi-exclamation-circle me-1"></i><?php echo htmlspecialchars($lacak_error); ?>
+                </div>
+            <?php endif; ?>
         </div>
 
         <?php if ($sukses_id > 0): ?>
-            <div class="alert alert-success d-flex align-items-center gap-2">
+            <div class="alert alert-success alert-dismissible fade show d-flex align-items-center gap-2 shadow-sm" role="alert">
                 <i class="bi bi-check-circle-fill fs-5"></i>
                 <div>
-                    <strong>Pesanan #<?php echo $sukses_id; ?> berhasil dibuat!</strong> Status pesanan Anda dapat dipantau langsung di halaman ini.
+                    <strong>Pesanan berhasil dibuat!</strong> Simpan Kode Pesanan
+                    <strong>ORD-<?php echo str_pad($sukses_id, 4, '0', STR_PAD_LEFT); ?></strong>
+                    untuk melacak status verifikasi dan pengiriman Anda kapan saja.
                 </div>
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
             </div>
         <?php endif; ?>
 
         <?php if (empty($orders)): ?>
-            <div class="card border-0 p-5 text-center">
-                <i class="bi bi-bag-x fs-1 text-muted mb-2"></i>
-                <h6 class="fw-bold">Belum Ada Pesanan</h6>
-                <p class="text-muted small mb-3">Anda belum membuat pesanan obat apa pun.</p>
+            <div class="card border-0 shadow-sm p-5 text-center">
+                <i class="bi bi-bag-x text-muted" style="font-size: 3rem;"></i>
+                <h5 class="fw-bold mt-3">
+                    <?php echo $is_tracking ? 'Pesanan Tidak Ditemukan' : 'Belum Ada Pesanan di Perangkat Ini'; ?>
+                </h5>
+                <p class="text-muted small mb-4">
+                    <?php if ($is_tracking): ?>
+                        Pastikan Kode Pesanan (misalnya <strong>ORD-0004</strong>) atau Nomor HP yang Anda masukkan sudah sesuai dengan data saat checkout.
+                    <?php else: ?>
+                        Riwayat pesanan Anda akan otomatis muncul di sini setelah melakukan checkout, atau masukkan Kode Pesanan / No. HP di kolom pencarian di atas.
+                    <?php endif; ?>
+                </p>
                 <div>
-                    <a href="index.php" class="btn btn-success btn-sm">Mulai Belanja di Katalog</a>
+                    <a href="index.php" class="btn btn-success px-4">
+                        <i class="bi bi-capsule me-1"></i> Belanja di Katalog
+                    </a>
                 </div>
             </div>
         <?php else: ?>
-            <div class="d-flex flex-column gap-3">
-                <?php foreach ($orders as $ord): ?>
-                    <?php
-                        $oid     = (int)$ord[$pk_col];
-                        $kode    = ($kode_col !== '' && !empty($ord[$kode_col])) ? $ord[$kode_col] : 'ORD-' . str_pad($oid, 4, '0', STR_PAD_LEFT);
-                        $status  = $ord[$stat_col] ?? 'Menunggu Konfirmasi';
-                        $total   = (float)($ord[$tot_col] ?? 0);
-                        $tanggal = ($tgl_col !== '' && !empty($ord[$tgl_col])) ? date('d M Y, H:i', strtotime($ord[$tgl_col])) : '-';
-                        $alamat  = ($alm_col !== '' && !empty($ord[$alm_col])) ? $ord[$alm_col] : '-';
-                        $metode  = ($mtd_col !== '' && !empty($ord[$mtd_col])) ? $ord[$mtd_col] : '-';
-                        $det_items = $items_by_order[$oid] ?? [];
-                    ?>
-                    <div class="card border-0 p-4">
-                        <div class="d-flex flex-wrap justify-content-between align-items-center border-bottom pb-3 mb-3 gap-2">
-                            <div>
-                                <span class="fw-bold text-success fs-6"><?php echo htmlspecialchars($kode); ?></span>
-                                <span class="text-muted small ms-2"><i class="bi bi-clock me-1"></i><?php echo htmlspecialchars($tanggal); ?></span>
-                            </div>
-                            <span class="badge <?php echo warnaBadgeStatus($status); ?> px-3 py-2">
-                                <?php echo htmlspecialchars(ucwords(str_replace('_', ' ', $status))); ?>
-                            </span>
+            <?php if ($is_tracking): ?>
+                <div class="small text-muted mb-2">
+                    Menampilkan <strong><?php echo count($orders); ?></strong> hasil pelacakan untuk "<strong><?php echo htmlspecialchars($lacak); ?></strong>":
+                </div>
+            <?php endif; ?>
+
+            <?php foreach ($orders as $ord): ?>
+                <?php
+                    $oid        = (int)$ord[$pk_order];
+                    $kode_tampil = ($col_kode !== '' && !empty($ord[$col_kode]))
+                        ? $ord[$col_kode]
+                        : 'ORD-' . str_pad($oid, 4, '0', STR_PAD_LEFT);
+                    $tgl_raw    = ($col_tgl !== '' && !empty($ord[$col_tgl])) ? $ord[$col_tgl] : '';
+                    $tgl_tampil = $tgl_raw !== '' ? date('d M Y, H:i', strtotime($tgl_raw)) . ' WIB' : '-';
+                    $status_val = ($col_status !== '' && !empty($ord[$col_status])) ? $ord[$col_status] : 'Menunggu';
+                    $total_val  = (float)($ord[$col_total] ?? 0);
+                    $alamat_val = ($col_alamat !== '' && !empty($ord[$col_alamat])) ? $ord[$col_alamat] : '-';
+                    $metode_val = ($col_metode !== '' && !empty($ord[$col_metode])) ? $ord[$col_metode] : '';
+
+                    $det_items = [];
+                    if ($detail_table !== '') {
+                        $q_det = mysqli_query($conn, "SELECT d.*, m.nama_obat FROM `$detail_table` d LEFT JOIN medicines m ON d.`$det_fk_obat` = m.id_obat WHERE d.`$det_fk_order` = $oid");
+                        if ($q_det) {
+                            while ($di = mysqli_fetch_assoc($q_det)) {
+                                $det_items[] = $di;
+                            }
+                        }
+                    }
+                ?>
+                <div class="card border-0 shadow-sm p-4 mb-3">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-3 border-bottom">
+                        <div class="d-flex align-items-center gap-3 flex-wrap">
+                            <span class="fw-bold text-success fs-6"><?php echo htmlspecialchars($kode_tampil); ?></span>
+                            <span class="text-muted small"><i class="bi bi-clock me-1"></i><?php echo htmlspecialchars($tgl_tampil); ?></span>
                         </div>
+                        <span class="badge <?php echo badgeStatus($status_val); ?> px-3 py-2">
+                            <?php echo htmlspecialchars($status_val); ?>
+                        </span>
+                    </div>
 
+                    <div class="py-3">
                         <?php if (!empty($det_items)): ?>
-                            <ul class="list-unstyled mb-3">
-                                <?php foreach ($det_items as $di): ?>
-                                    <li class="d-flex justify-content-between small py-1 border-bottom border-light">
-                                        <span><?php echo htmlspecialchars($di['nama_obat']); ?> <span class="text-muted">&times; <?php echo $di['qty']; ?></span></span>
-                                        <span class="fw-semibold">Rp <?php echo number_format($di['harga'] * $di['qty'], 0, ',', '.'); ?></span>
-                                    </li>
-                                <?php endforeach; ?>
-                            </ul>
+                            <?php foreach ($det_items as $di): ?>
+                                <?php
+                                    $qty = (int)($di[$det_col_qty] ?? 1);
+                                    $sub = ($det_col_sub !== '' && isset($di[$det_col_sub]))
+                                        ? (float)$di[$det_col_sub]
+                                        : ((float)($di[$det_col_hrg] ?? 0) * $qty);
+                                ?>
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <span><?php echo htmlspecialchars($di['nama_obat'] ?? 'Obat'); ?> &times; <?php echo $qty; ?></span>
+                                    <span class="fw-semibold">Rp <?php echo number_format($sub, 0, ',', '.'); ?></span>
+                                </div>
+                            <?php endforeach; ?>
+                        <?php else: ?>
+                            <div class="text-muted small">Detail obat tercatat di sistem.</div>
                         <?php endif; ?>
+                    </div>
 
-                        <div class="row align-items-center g-2">
-                            <div class="col-md-8 small text-muted">
-                                <div><strong>Alamat:</strong> <?php echo htmlspecialchars($alamat); ?></div>
-                                <?php if ($metode !== '-'): ?>
-                                    <div><strong>Pembayaran:</strong> <?php echo htmlspecialchars($metode); ?></div>
-                                <?php endif; ?>
+                    <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 pt-3 border-top">
+                        <div class="small">
+                            <div class="mb-1">
+                                <span class="text-muted">Alamat:</span>
+                                <strong><?php echo htmlspecialchars($alamat_val); ?></strong>
                             </div>
-                            <div class="col-md-4 text-md-end">
-                                <small class="text-muted d-block">Total Bayar</small>
-                                <span class="fw-bold text-success fs-5">Rp <?php echo number_format($total, 0, ',', '.'); ?></span>
-                            </div>
+                            <?php if ($metode_val !== ''): ?>
+                                <div>
+                                    <span class="text-muted">Pembayaran:</span>
+                                    <span class="badge bg-success-subtle text-success border border-success-subtle">
+                                        <i class="bi bi-credit-card me-1"></i><?php echo htmlspecialchars($metode_val); ?>
+                                    </span>
+                                </div>
+                            <?php endif; ?>
+                        </div>
+                        <div class="text-end ms-auto">
+                            <div class="small text-muted">Total Bayar</div>
+                            <div class="fs-5 fw-bold text-success">Rp <?php echo number_format($total_val, 0, ',', '.'); ?></div>
                         </div>
                     </div>
-                <?php endforeach; ?>
-            </div>
+                </div>
+            <?php endforeach; ?>
         <?php endif; ?>
     </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

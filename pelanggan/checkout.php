@@ -402,7 +402,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             mysqli_commit($conn);
             unset($_SESSION['keranjang']);
 
-            header("Location: pesanan.php?sukses=" . $id_order);
+            $saved_ids = []; if (!empty($_COOKIE['epharmacy_orders'])) { $saved_ids = array_map('intval', explode(',', $_COOKIE['epharmacy_orders'])); } if (!empty($_SESSION['riwayat_pesanan_saya'])) { $saved_ids = array_merge($saved_ids, array_map('intval', $_SESSION['riwayat_pesanan_saya'])); } $saved_ids[] = (int)$id_order; $saved_ids = array_values(array_unique(array_filter($saved_ids))); $_SESSION['riwayat_pesanan_saya'] = $saved_ids; setcookie('epharmacy_orders', implode(',', $saved_ids), time() + (86400 * 30), '/'); header("Location: pesanan.php?sukses=" . $id_order);
             exit;
         } catch (Throwable $e) {
             mysqli_rollback($conn);

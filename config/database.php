@@ -1,4 +1,5 @@
 <?php
+date_default_timezone_set('Asia/Jakarta');
 $host = "127.0.0.1";
 $port = "3308";
 $user = "root";
